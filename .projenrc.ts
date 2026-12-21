@@ -16,6 +16,8 @@ const project = new awscdk.AwsCdkConstructLibrary({
   cdkVersion: '2.279.0',
   constructsVersion: '10.5.0',
   jsiiVersion: '~6.0.0',
+  // Used by the tests and .projenrc.ts. Keep it on the same major version as jsii's own compiler.
+  typescriptVersion: '^6.0.3',
 
   packageManager: javascript.NodePackageManager.NPM,
 
