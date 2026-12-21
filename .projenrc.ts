@@ -27,6 +27,8 @@ const project = new awscdk.AwsCdkConstructLibrary({
   // Never push to pull request branches from CI. A build that changes files fails, and the author commits them.
   buildWorkflowOptions: {
     mutableBuild: false,
+    // No manual runs: a run on `main` could write to the cache that every other branch can read.
+    workflowTriggers: { pullRequest: {} },
     permissions: { contents: github.workflows.JobPermission.READ },
   },
 
