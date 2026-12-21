@@ -1,11 +1,10 @@
-import * as crypto from 'crypto';
-import * as path from 'path';
-import { ARN, parse, validate } from '@aws-sdk/util-arn-parser';
+import * as crypto from 'node:crypto';
+import * as path from 'node:path';
 import { RemovalPolicy, Stack } from 'aws-cdk-lib';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Architecture, Code, Runtime, SingletonFunction } from 'aws-cdk-lib/aws-lambda';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
-import { Secret, SecretProps } from 'aws-cdk-lib/aws-secretsmanager';
+import { Secret, type SecretProps } from 'aws-cdk-lib/aws-secretsmanager';
 import { AwsCustomResource, AwsCustomResourcePolicy, PhysicalResourceId } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
@@ -42,12 +41,11 @@ export class EncryptedSecret extends Construct {
   constructor(scope: Construct, id: string, props: EncryptedSecretProps) {
     super(scope, id);
 
-    // Ensure keyId is valid
-    if (!validate(props.keyId)) {
+    // Ensure keyId is a well-formed ARN (arn:partition:service:region:account:resource) and read its region
+    const [arnPrefix, partition, service, kmsKeyRegion, , ...resource] = props.keyId.split(':');
+    if (arnPrefix !== 'arn' || !partition || !service || !resource.join(':')) {
       throw new Error('Invalid keyId.');
     }
-    // Parse keyId as ARN
-    const kmsKey: ARN = parse(props.keyId);
 
     // Ensure ciphertextBlob is non-empty
     if (!props.ciphertextBlob.length) {
@@ -72,7 +70,7 @@ export class EncryptedSecret extends Construct {
       handler: 'index.handler',
       memorySize: 128,
       environment: {
-        KMS_KEY_REGION: kmsKey.region,
+        KMS_KEY_REGION: kmsKeyRegion,
       },
       logGroup: new LogGroup(this, 'DecryptSecretFunctionLogGroup', {
         removalPolicy: RemovalPolicy.DESTROY,

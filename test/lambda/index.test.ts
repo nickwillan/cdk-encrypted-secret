@@ -1,5 +1,5 @@
-import { KMSClient, DecryptCommand } from '@aws-sdk/client-kms';
-import { SecretsManager, PutSecretValueCommand } from '@aws-sdk/client-secrets-manager';
+import { DecryptCommand, KMSClient } from '@aws-sdk/client-kms';
+import { PutSecretValueCommand, SecretsManager } from '@aws-sdk/client-secrets-manager';
 import { mockClient } from 'aws-sdk-client-mock';
 import { handler } from '../../src/lambda/index';
 

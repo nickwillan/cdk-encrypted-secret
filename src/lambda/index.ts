@@ -1,4 +1,4 @@
-import { KMSClient, DecryptCommand } from '@aws-sdk/client-kms'; // ES Modules import
+import { DecryptCommand, KMSClient } from '@aws-sdk/client-kms'; // ES Modules import
 import { SecretsManager } from '@aws-sdk/client-secrets-manager';
 
 interface SecretSetProps {
