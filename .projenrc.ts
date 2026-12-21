@@ -1,57 +1,93 @@
-import { awscdk } from 'projen';
+import { awscdk, javascript, ReleasableCommits } from 'projen';
+
 const project = new awscdk.AwsCdkConstructLibrary({
-  author: 'Nick Willan',
-  authorAddress: 'https://github.com/nickwillan',
-  keywords: ['aws', 'cdk', 'secrets', 'kms'],
+  name: 'cdk-encrypted-secret',
   description:
     'CDK Construct that creates an AWS Secret Manager Secret and sets the value from an encrypted Ciphertext.',
+  author: 'Nick Willan',
+  authorAddress: 'https://github.com/nickwillan',
+  repositoryUrl: 'https://github.com/nickwillan/cdk-encrypted-secret.git',
+  keywords: ['aws', 'cdk', 'awscdk', 'aws-cdk', 'secrets', 'secretsmanager', 'kms'],
+  defaultReleaseBranch: 'main',
   majorVersion: 1,
+  projenrcTs: true,
+
+  // The minimum versions consumers must have. Keep these low: raising them forces every consumer to upgrade.
   cdkVersion: '2.219.0',
   constructsVersion: '10.4.2',
-  defaultReleaseBranch: 'main',
-  jsiiVersion: '5.9.x',
-  name: 'cdk-encrypted-secret',
-  projenrcTs: true,
-  repositoryUrl: 'https://github.com/nickwillan/cdk-encrypted-secret.git',
-  bundledDeps: ['@aws-sdk/util-arn-parser', '@aws-sdk/client-secrets-manager', '@aws-sdk/client-kms'],
-  deps: ['@aws-sdk/util-arn-parser', '@aws-sdk/client-secrets-manager', '@aws-sdk/client-kms'],
-  /* Runtime dependencies of this module. */
-  // description: undefined,  /* The description is just a string that helps people understand the purpose of the package. */
-  devDeps: ['aws-sdk-client-mock'] /* Build dependencies for this module. */,
-  // packageName: undefined,  /* The "name" in package.json. */
-  eslint: true,
-  depsUpgradeOptions: {
-    workflowOptions: {
-      labels: ['auto-approve', 'auto-merge'],
+  jsiiVersion: '~6.0.0',
+
+  packageManager: javascript.NodePackageManager.NPM,
+
+  // The Lambda handler imports these, and the Lambda Node.js runtime provides them.
+  // They are needed to compile and test only, so they must not be runtime or bundled dependencies.
+  devDeps: ['@aws-sdk/client-kms', '@aws-sdk/client-secrets-manager', 'aws-sdk-client-mock'],
+
+  // Lint and format with Biome.
+  eslint: false,
+  prettier: false,
+  biome: true,
+  biomeOptions: {
+    biomeConfig: {
+      formatter: {
+        indentStyle: javascript.biome_config.IndentStyle.SPACE,
+        indentWidth: 2,
+        lineWidth: 120,
+      },
+      javascript: {
+        formatter: {
+          quoteStyle: javascript.biome_config.QuoteStyle.SINGLE,
+          trailingCommas: javascript.biome_config.JsTrailingCommas.ALL,
+        },
+      },
     },
   },
-  autoApproveOptions: {
-    secret: 'GITHUB_TOKEN',
-    allowedUsernames: ['nickwillan'],
+
+  jestOptions: {
+    jestConfig: {
+      coverageThreshold: {
+        branches: 100,
+        functions: 100,
+        lines: 100,
+        statements: 100,
+      },
+    },
   },
-  gitignore: [
-    'cdk.out',
-    '.cdk.staging',
-    // For Mavn GPG
-    'public.pem',
-    'private.pem',
-    // For Python demo
-    '*.swp',
-    'package-lock.json',
-    '__pycache__',
-    '.pytest_cache',
-    '.env',
-    '.venv',
-    '*.egg-info',
-    // For Java demo
-    '.classpath.txt',
-    'target/',
-    '.classpath',
-    '.project',
-    '.idea',
-    '.settings',
-    '*.iml',
-  ],
+
+  // Fail the build when a change breaks the public API of the last published version.
+  compat: true,
+
+  // Publish to npm with OIDC trusted publishing and provenance. No long-lived npm token is stored.
   releaseToNpm: true,
+  npmTrustedPublishing: true,
+  npmProvenance: true,
+  // Nothing from node_modules ships in the package, so dependency upgrades alone do not need a release.
+  releasableCommits: ReleasableCommits.featuresAndFixes(),
+
+  depsUpgradeOptions: {
+    // Do not adopt a dependency version until it has been public for a week.
+    cooldown: 7,
+    workflowOptions: {
+      schedule: javascript.UpgradeDependenciesSchedule.WEEKLY,
+      labels: ['dependencies'],
+    },
+  },
+
+  githubOptions: {
+    mergify: false,
+  },
+
+  gitignore: ['cdk.out', '.cdk.staging', '.env', '.idea', '*.swp'],
 });
+
+// Keep repository-only files out of the published package.
+project.npmignore?.exclude(
+  '/.compatignore',
+  '/.vscode/',
+  '/*.code-workspace',
+  '/CONTRIBUTING.md',
+  '/SECURITY.md',
+  '/biome.jsonc',
+);
+
 project.synth();

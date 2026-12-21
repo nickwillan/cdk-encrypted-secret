@@ -1,9 +1,10 @@
 # CDK Encrypted Secret
 
-[![State: GA](https://img.shields.io/badge/state-GA-22BC22?logo=npm)](https://github.com/nickwillan/cdk-secret/pkgs/npm/cdk-secret)
-[![Maintainer: Nick Willan](https://img.shields.io/badge/maintainer-%40nick_willan-0046FF?&logo=github)](https://github.com/nickwillan)
-[![AWS: CDK Construct](https://img.shields.io/badge/aws-cdk_construct-FF9900?&logo=AmazonAWS)](.)
-[![Test Coverage](https://img.shields.io/badge/coverage-100%25-22BC22?style=flat&logo=jest)](.)
+[![npm version](https://img.shields.io/npm/v/cdk-encrypted-secret?logo=npm)](https://www.npmjs.com/package/cdk-encrypted-secret)
+[![npm downloads](https://img.shields.io/npm/dm/cdk-encrypted-secret)](https://www.npmjs.com/package/cdk-encrypted-secret)
+[![release](https://github.com/nickwillan/cdk-encrypted-secret/actions/workflows/release.yml/badge.svg)](https://github.com/nickwillan/cdk-encrypted-secret/actions/workflows/release.yml)
+[![Construct Hub](https://constructs.dev/badge?package=cdk-encrypted-secret)](https://constructs.dev/packages/cdk-encrypted-secret)
+[![License: Apache-2.0](https://img.shields.io/npm/l/cdk-encrypted-secret)](LICENSE)
 
 The `cdk-encrypted-secret` is a CDK (AWS Cloud Development Kit) Construct that allows users to encrypt secrets for their application and securely store it in their code repository.
 
@@ -32,14 +33,18 @@ Managing Secrets in AWS can be a complex task. By securely storing secrets in yo
 ## Installation
 
 ```bash
-npm i cdk-encrypted-secret --save-dev
+npm install cdk-encrypted-secret
 ```
+
+The package requires `aws-cdk-lib` 2.219.0 or later and `constructs` 10.4.2 or later, which your CDK app already provides.
 
 ## Usage
 
 In your CDK application, you can create an `EncryptedSecret` using the a KMS encrypted Ciphertext, KMS Key Id (from prerequisite), and SecretProps (or an existing Secret object).:
 
 ```typescript
+import { EncryptedSecret } from 'cdk-encrypted-secret';
+
 const mySecret = new EncryptedSecret(this, 'MySecret', {
   secretProps: {
     description: 'My Secret description',
@@ -68,6 +73,9 @@ The `EncryptedSecret` supports the following configuration options in `Encrypted
 - ciphertextBlob: string - The cipherText to be decrypted and stored in the Secret.
 - keyId: string - The KMS Key ARN to be used to decrypt the cipherText.
 - logRetentionDays: [aws-cdk-lib.aws_logs.RetentionDays](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_logs.RetentionDays.html) (optional) - The retention period for logs of the Lambda function and custom resource. Defaults to one week (`RetentionDays.ONE_WEEK`) if not specified.
+
+For the full API, see the [API reference](API.md).
+
 ## Prerequisite
 
 ### Create KMS Key for the Secret
@@ -144,4 +152,4 @@ This construct creates a Secret, a Singleton Lambda and an AWSCustomResource to 
 
 I :heart: contributions!
 
-Please refer to the [Contributing Guide](contributing.md)
+Please refer to the [Contributing Guide](CONTRIBUTING.md). To report a security problem, see the [Security Policy](SECURITY.md).
