@@ -27,6 +27,7 @@ Managing Secrets in AWS can be a complex task. By securely storing secrets in yo
     - [Create KMS Key for the Secret](#create-kms-key-for-the-secret)
     - [Encrypt Script via AWS CLI](#encrypt-script-via-aws-cli)
   - [Construct Details](#construct-details)
+  - [Upgrade from version 1](#upgrade-from-version-1)
   - [FAQs](#faqs)
   - [Contributing](#contributing)
 
@@ -56,11 +57,13 @@ const mySecret = new EncryptedSecret(this, 'MySecret', {
 
 You can then use the `mySecret.secret` directly to assign read permissions to different parts of your infrastructure.
 
-**Note:** You may want to inject a hard CloudFormation Dependency against this custom construct, if you need to ensure the value is set before using it. This can be like:
+**Important:** To make a resource wait until the value is set, depend on the `EncryptedSecret` itself:
 
 ```typescript
-myOtherCDKObject.node.addDependency(mySecret.secret);
+myOtherCDKObject.node.addDependency(mySecret);
 ```
+
+Don't depend on `mySecret.secret`. That waits only for the Secret to be created. Until the ciphertext is decrypted, a new Secret holds a random value that Secrets Manager generated.
 
 ## Configuration Options
 
@@ -69,10 +72,11 @@ myOtherCDKObject.node.addDependency(mySecret.secret);
 The `EncryptedSecret` supports the following configuration options in `EncryptedSecretProps`:
 
 - secretProps: [SecretProps](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_secretsmanager.SecretProps.html) - The SecretProps for the Secret to be created. If `existingSecretObj` is provided, this property is ignored.
-- existingSecretObj: [ISecret](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_secretsmanager.ISecret.html) - An existing Secret object to be used instead of creating a new Secret.
-- ciphertextBlob: string - The cipherText to be decrypted and stored in the Secret.
-- keyId: string - The KMS Key ARN to be used to decrypt the cipherText.
-- logRetentionDays: [aws-cdk-lib.aws_logs.RetentionDays](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_logs.RetentionDays.html) (optional) - The retention period for logs of the Lambda function and custom resource. Defaults to one week (`RetentionDays.ONE_WEEK`) if not specified.
+- existingSecretObj: [Secret](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_secretsmanager.Secret.html) - An existing Secret object to be used instead of creating a new Secret.
+- ciphertextBlob: string - The base64-encoded ciphertext to be decrypted and stored in the Secret. The plaintext must be UTF-8 text. Base64-encode binary values before you encrypt them.
+- keyId: string - The ARN of the KMS Key that encrypted the ciphertext. The key can be in a different region from the stack. Alias ARNs are not supported.
+- encryptionContext: { [key: string]: string } (optional, recommended) - The [encryption context](https://docs.aws.amazon.com/kms/latest/developerguide/encrypt_context.html) that was used to encrypt the ciphertext.
+- logRetentionDays: [aws-cdk-lib.aws_logs.RetentionDays](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_logs.RetentionDays.html) (optional) - The retention period for logs of the Lambda function. Defaults to one week (`RetentionDays.ONE_WEEK`) if not specified.
 
 For the full API, see the [API reference](API.md).
 
@@ -94,9 +98,23 @@ Next, open `~/my-secret` with a text editor, paste the secret value into the fil
 
 ```bash
 aws kms encrypt \
---key-id arn:aws:kms:us-west-2:274513454540:key/383291fd-92ad-4ede-af8d-e4203b013258 \
---plaintext fileb://~/my-secret
+--key-id arn:aws:kms:us-west-2:012345678901:key/483291fd-92ad-4dde-af8b-e4203b013258 \
+--plaintext fileb://~/my-secret \
+--encryption-context app=my-app,stage=prod,secret=database \
+--query CiphertextBlob --output text
 ```
+
+Pass the same encryption context to the construct:
+
+```typescript
+new EncryptedSecret(this, 'DatabaseSecret', {
+  ciphertextBlob: 'AQICAHhFR8...',
+  keyId: 'arn:aws:kms:us-west-2:012345678901:key/483291fd-92ad-4dde-af8b-e4203b013258',
+  encryptionContext: { app: 'my-app', stage: 'prod', secret: 'database' },
+});
+```
+
+KMS decrypts the value only if the context matches exactly. This stops a ciphertext from being used for a different secret or environment by mistake. The context is not secret, so don't put sensitive data in it.
 
 Note that, since we're using the `fileb` prefix, the contents of the `my-secret` file doesn't have to be encoded into base64.
 
@@ -122,17 +140,28 @@ rm ~/my-secret
 
 ## Construct Details
 
-This construct creates a Secret, a Singleton Lambda and an AWSCustomResource to invoke the lambda. The lambda then decrypts the `CipherText` and sets the value of the Secret.
+This construct creates a Secret, a Lambda function, and a CloudFormation custom resource that the function handles. During a deployment, the function decrypts the ciphertext and sets the value of the Secret. If that fails, the deployment fails and CloudFormation rolls back.
+
+Each `EncryptedSecret` has its own function and role. The role can use only that KMS Key and the Secret's own encryption key, and can write to only that Secret.
+
+## Upgrade from version 1
+
+- Version 2 requires `aws-cdk-lib` 2.279.0 or later and `constructs` 10.5.0 or later.
+- Decryption errors now fail the deployment. Version 1 reported success, so a ciphertext that never worked can fail your first version 2 deployment.
+- The Lambda function and its role are replaced. If a KMS Key policy names the old role, for example for a key in another account, update the policy to allow the new role.
+- `keyId` must be a KMS key ARN. Alias ARNs are rejected.
+- Values that are empty or not UTF-8 text are rejected.
+- If you used `addDependency(mySecret.secret)`, change it to `addDependency(mySecret)`.
 
 ## FAQs
 
 1.  **Why is my CloudFormation Stack failing to deploy?**
 
-    The common reason for failure is that the AWS Account where the CloudFormation stack is deploying to, does not have the permission to the KMS key. Look at the KMS Key Policy, and verify the permissions. The Lambda also produces a Log in CloudWatch, which should contain more information about the failure.
+    The deployment fails if the ciphertext can't be decrypted or stored, and the stack event shows the reason. The most common one is that the Lambda function's role does not have permission to use the KMS key. Check the KMS Key Policy, especially if the key is in another account. Also check that `encryptionContext` matches the one used to encrypt the value.
 
-2.  **Why is the Lambda implemented as a SingletonFunction?**
+2.  **What happens to the ciphertext in my Git history?**
 
-    Lambda that will only ever be added to a stack once. This construct is a way to guarantee that the lambda function will be guaranteed to be part of the stack, once and only once, irrespective of how many times the construct is declared to be part of the stack. This is guaranteed as long as the uuid property and the optional lambdaPurpose property stay the same whenever they’re declared into the stack.
+    It stays there. Anyone who has your repository and permission to decrypt with the KMS key can read every value you ever committed, including old ones. Limit who has `kms:Decrypt` on the key, and rotate a secret at its source, not only in the repository.
 
 3.  **How can I use the Secret created by this construct in my stack?**
 

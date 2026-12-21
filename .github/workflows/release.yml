@@ -162,4 +162,4 @@ jobs:
           NPM_CONFIG_PROVENANCE: "true"
           NPM_TRUSTED_PUBLISHER: "true"
           PUBLIB_DRYRUN: ${{ inputs.dry_run }}
-        run: npx '-p' 'publib@latest' 'publib-npm'
+        run: npx '-p' 'publib@0.3.17' 'publib-npm'
