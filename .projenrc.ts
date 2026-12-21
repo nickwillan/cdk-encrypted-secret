@@ -1,4 +1,4 @@
-import { awscdk, javascript, ReleasableCommits } from 'projen';
+import { awscdk, github, javascript, ReleasableCommits } from 'projen';
 
 const project = new awscdk.AwsCdkConstructLibrary({
   name: 'cdk-encrypted-secret',
@@ -80,6 +80,10 @@ const project = new awscdk.AwsCdkConstructLibrary({
 
   githubOptions: {
     mergify: false,
+    pullRequestLintOptions: {
+      // GitHub blocks `pull_request_target` on public repositories by default. The PR title check needs no secrets.
+      trigger: github.PullRequestLintTrigger.PULL_REQUEST,
+    },
   },
 
   gitignore: ['cdk.out', '.cdk.staging', '.env', '.idea', '*.swp'],
