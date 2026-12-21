@@ -21,6 +21,7 @@ tsconfig.tsbuildinfo
 /projenrc/tsconfig.json
 !.jsii
 /.compatignore
+/.nvmrc
 /.vscode/
 /*.code-workspace
 /CONTRIBUTING.md

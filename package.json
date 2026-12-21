@@ -40,7 +40,7 @@
     "@aws-sdk/client-secrets-manager": "^3.1189.0",
     "@biomejs/biome": "^2.5",
     "@types/jest": "^29.5.14",
-    "@types/node": "^22.20.8",
+    "@types/node": "^26",
     "aws-cdk-lib": "2.279.0",
     "aws-sdk-client-mock": "^4.1.0",
     "commit-and-tag-version": "^13",
