@@ -80,6 +80,18 @@ const project = new awscdk.AwsCdkConstructLibrary({
   gitignore: ['cdk.out', '.cdk.staging', '.env', '.idea', '*.swp'],
 });
 
+// Pin every GitHub Action to a full commit SHA. Projen already pins checkout, upload-artifact, and
+// download-artifact, and moves those pins when projen is upgraded. These three it references by tag,
+// so they are pinned here and must be bumped by hand.
+const pinnedActions: Record<string, string> = {
+  'actions/setup-node': '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', // v7.2.0
+  'amannn/action-semantic-pull-request': '66e72920af32222769c386d81f89656ebcb6d6d5', // v6.1.4
+  'peter-evans/create-pull-request': '197560e40247a4a511e4a792e6dbcfbcabd37b03', // v8.1.4
+};
+for (const [action, sha] of Object.entries(pinnedActions)) {
+  project.github?.actions.set(action, `${action}@${sha}`);
+}
+
 // Keep repository-only files out of the published package.
 project.npmignore?.exclude(
   '/.compatignore',
