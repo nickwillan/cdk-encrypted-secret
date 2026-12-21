@@ -40,10 +40,11 @@ Tests must keep coverage at 100%. The build fails below that.
 
 1. Create a branch and make your change, with tests.
 2. Run `npx projen build` and commit any files it regenerates, such as `API.md`.
-3. Give the pull request a [Conventional Commits](https://www.conventionalcommits.org) title. The title becomes
-   the commit message and decides the release:
+   CI fails if they're out of date, and doesn't commit them for you.
+3. Use [Conventional Commits](https://www.conventionalcommits.org) for the pull request title and for every commit.
+   Pull requests are merged by rebasing, so your commits land on `main` as they are and decide the release:
 
-   | Title prefix | Result                      |
+   | Prefix       | Result                      |
    | ------------ | --------------------------- |
    | `fix:`       | Patch release               |
    | `feat:`      | Minor release               |
@@ -52,4 +53,6 @@ Tests must keep coverage at 100%. The build fails below that.
 ## Releases
 
 Merging a `fix:` or `feat:` pull request to `main` publishes a new version to npm and creates a GitHub release.
-No manual steps are needed.
+The publish step waits until a maintainer approves it in the `npm` environment, on the workflow run's page.
+
+For pull requests from forks, CI also waits for a maintainer's approval.
