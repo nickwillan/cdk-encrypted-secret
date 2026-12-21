@@ -52,6 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    environment: dependency-upgrades
     if: ${{ needs.upgrade.outputs.patch_created }}
     steps:
       - name: Checkout

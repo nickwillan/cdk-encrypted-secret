@@ -88,6 +88,8 @@ const project = new awscdk.AwsCdkConstructLibrary({
 
   githubOptions: {
     mergify: false,
+    // PROJEN_GITHUB_TOKEN is a secret of this environment, which only accepts `main`, so no other branch can read it.
+    projenCredentials: github.GithubCredentials.fromPersonalAccessToken({ environment: 'dependency-upgrades' }),
     pullRequestLintOptions: {
       // GitHub blocks `pull_request_target` on public repositories by default. The PR title check needs no secrets.
       trigger: github.PullRequestLintTrigger.PULL_REQUEST,
