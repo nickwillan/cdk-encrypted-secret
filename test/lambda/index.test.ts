@@ -112,12 +112,13 @@ it('leaves the secret alone on delete', async () => {
 });
 
 it('reports a KMS error as a failure without retrying', async () => {
-  kmsMock.on(DecryptCommand).rejects(Object.assign(new Error('bad'), { name: 'InvalidCiphertextException' }));
+  kmsMock.on(DecryptCommand).rejects(Object.assign(new Error('UnknownError'), { name: 'InvalidCiphertextException' }));
   await handler(event());
 
   expect(kmsMock.calls()).toHaveLength(1);
   expect(secretsMock.calls()).toHaveLength(0);
-  expect(sentResponse()).toMatchObject({ Status: 'FAILED', Reason: 'InvalidCiphertextException: bad' });
+  expect(sentResponse().Status).toBe('FAILED');
+  expect(sentResponse().Reason).toMatch(/^InvalidCiphertextException: .*encryptionContext doesn't match/);
 });
 
 it('reports a Secrets Manager error as a failure', async () => {

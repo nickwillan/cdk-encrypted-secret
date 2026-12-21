@@ -89,7 +89,7 @@ export class EncryptedSecret extends Construct {
       architecture: Architecture.ARM_64,
       code: Code.fromAsset(path.join(__dirname, 'lambda')),
       handler: 'index.handler',
-      memorySize: 128,
+      memorySize: 256,
       timeout: Duration.minutes(2),
       logGroup: new LogGroup(this, 'DecryptSecretFunctionLogGroup', {
         removalPolicy: RemovalPolicy.DESTROY,
