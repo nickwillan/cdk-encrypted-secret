@@ -8,7 +8,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     outputs:
       self_mutation_happened: ${{ steps.self_mutation.outputs.self_mutation_happened }}
       artifact_id: ${{ steps.upload_artifact.outputs.artifact-id }}
@@ -26,7 +26,7 @@ jobs:
           node-version: "26"
           package-manager-cache: false
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: build
         run: npx projen build
       - name: Find mutations

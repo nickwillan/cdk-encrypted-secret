@@ -22,6 +22,12 @@ const project = new awscdk.AwsCdkConstructLibrary({
   // Build, test, and release on Node.js 26. This does not restrict the Node.js version of consumers.
   workflowNodeVersion: '26',
 
+  // Never push to pull request branches from CI. A build that changes files fails, and the author commits them.
+  buildWorkflowOptions: {
+    mutableBuild: false,
+    permissions: { contents: github.workflows.JobPermission.READ },
+  },
+
   // The Lambda handler imports these, and the Lambda Node.js runtime provides them.
   // They are needed to compile and test only, so they must not be runtime or bundled dependencies.
   devDeps: ['@aws-sdk/client-kms', '@aws-sdk/client-secrets-manager', '@types/node@^26', 'aws-sdk-client-mock'],
@@ -64,6 +70,8 @@ const project = new awscdk.AwsCdkConstructLibrary({
   releaseToNpm: true,
   npmTrustedPublishing: true,
   npmProvenance: true,
+  // This environment only accepts `main` and needs a maintainer's approval, so no other branch can publish.
+  releaseEnvironment: 'npm',
   // The version of publib, which runs with permission to publish to npm. Bump by hand.
   jsiiReleaseVersion: '0.3.17',
   // Nothing from node_modules ships in the package, so dependency upgrades alone do not need a release.
@@ -100,6 +108,9 @@ const pinnedActions: Record<string, string> = {
 for (const [action, sha] of Object.entries(pinnedActions)) {
   project.github?.actions.set(action, `${action}@${sha}`);
 }
+
+// Only publishing to npm needs approval. The GitHub release runs after it, so do not ask a second time.
+project.github?.tryFindWorkflow('release')?.file?.addDeletionOverride('jobs.release_github.environment');
 
 // Keep repository-only files out of the published package.
 project.npmignore?.exclude(
