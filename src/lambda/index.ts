@@ -110,6 +110,10 @@ async function respond(event: EncryptedSecretEvent, failure: string | undefined)
 
 function describe(error: unknown): string {
   const { name, message } = error as Error;
+  // KMS sends no message with this error.
+  if (name === 'InvalidCiphertextException') {
+    return `${name}: The ciphertext is corrupted, or encryptionContext doesn't match the one used to encrypt it.`;
+  }
   // CloudFormation limits the whole response to 4 KB.
   return `${name}: ${message}`.slice(0, 1000);
 }
