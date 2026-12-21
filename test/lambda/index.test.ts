@@ -75,6 +75,13 @@ it('decrypts and stores the secret, then reports success', async () => {
   });
 });
 
+it('removes a leading byte order mark', async () => {
+  kmsMock.on(DecryptCommand).resolves({ Plaintext: Buffer.from(`\uFEFF${SECRET}`) });
+  await handler(event());
+
+  expect(secretsMock.commandCalls(PutSecretValueCommand)[0].args[0].input.SecretString).toBe(SECRET);
+});
+
 it("calls KMS in the key's region", async () => {
   await handler(event());
 

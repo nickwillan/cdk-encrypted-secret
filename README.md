@@ -27,6 +27,7 @@ Managing Secrets in AWS can be a complex task. By securely storing secrets in yo
     - [Create KMS Key for the Secret](#create-kms-key-for-the-secret)
     - [Encrypt Script via AWS CLI](#encrypt-script-via-aws-cli)
   - [Construct Details](#construct-details)
+    - [Change the KMS key](#change-the-kms-key)
   - [Upgrade from version 1](#upgrade-from-version-1)
   - [FAQs](#faqs)
   - [Contributing](#contributing)
@@ -143,6 +144,25 @@ rm ~/my-secret
 This construct creates a Secret, a Lambda function, and a CloudFormation custom resource that the function handles. During a deployment, the function decrypts the ciphertext and sets the value of the Secret. If that fails, the deployment fails and CloudFormation rolls back.
 
 Each `EncryptedSecret` has its own function and role. The role can use only that KMS Key and the Secret's own encryption key, and can write to only that Secret.
+
+### Change the KMS key
+
+When you change `keyId`, keep the old key enabled, and keep the function's access to it, until the stack update finishes. If another resource fails during the update, CloudFormation rolls back by decrypting the old ciphertext with the old key. If that fails, the stack ends up in the `UPDATE_ROLLBACK_FAILED` state.
+
+To recover, restore access to the old key and continue the rollback:
+
+```bash
+aws cloudformation continue-update-rollback --stack-name my-stack
+```
+
+If you can't restore access, skip the custom resource. Its type is `Custom::EncryptedSecret`, and the stack events show its logical ID:
+
+```bash
+aws cloudformation continue-update-rollback --stack-name my-stack \
+--resources-to-skip MyCustomResourceLogicalId
+```
+
+CloudFormation doesn't restore the old value of a skipped resource, so check the value of the Secret afterwards. Before your next update, make sure that the ciphertext and `keyId` in your template work.
 
 ## Upgrade from version 1
 
