@@ -6,7 +6,9 @@
 
 - *Implements:* constructs.IConstruct, constructs.IDependable
 
-EncryptedSecret is a custom construct that creates a Secret in Secrets Manager and decrypts the ciphertext using the KMS Key ARN provided and stores the decrypted value in the Secret.
+Decrypts a KMS ciphertext during deployment and stores the plaintext in a Secrets Manager Secret.
+
+The deployment fails if the ciphertext can't be decrypted or stored.
 
 #### Initializers <a name="Initializers" id="cdk-encrypted-secret.EncryptedSecret.Initializer"></a>
 
@@ -125,7 +127,7 @@ Any object.
 | **Name** | **Type** | **Description** |
 | --- | --- | --- |
 | <code><a href="#cdk-encrypted-secret.EncryptedSecret.property.node">node</a></code> | <code>constructs.Node</code> | The tree node. |
-| <code><a href="#cdk-encrypted-secret.EncryptedSecret.property.secret">secret</a></code> | <code>aws-cdk-lib.aws_secretsmanager.Secret</code> | *No description.* |
+| <code><a href="#cdk-encrypted-secret.EncryptedSecret.property.secret">secret</a></code> | <code>aws-cdk-lib.aws_secretsmanager.Secret</code> | The Secret that holds the decrypted value. |
 
 ---
 
@@ -149,6 +151,10 @@ public readonly secret: Secret;
 
 - *Type:* aws-cdk-lib.aws_secretsmanager.Secret
 
+The Secret that holds the decrypted value.
+
+To make a resource wait for the value, depend on the EncryptedSecret and not on this Secret.
+
 ---
 
 
@@ -156,7 +162,7 @@ public readonly secret: Secret;
 
 ### EncryptedSecretProps <a name="EncryptedSecretProps" id="cdk-encrypted-secret.EncryptedSecretProps"></a>
 
-EncryptedSecretProps defines the properties for the EncryptedSecret construct.
+Properties for the EncryptedSecret construct.
 
 #### Initializer <a name="Initializer" id="cdk-encrypted-secret.EncryptedSecretProps.Initializer"></a>
 
@@ -170,11 +176,12 @@ const encryptedSecretProps: EncryptedSecretProps = { ... }
 
 | **Name** | **Type** | **Description** |
 | --- | --- | --- |
-| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.ciphertextBlob">ciphertextBlob</a></code> | <code>string</code> | *No description.* |
-| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.keyId">keyId</a></code> | <code>string</code> | *No description.* |
-| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.existingSecretObj">existingSecretObj</a></code> | <code>aws-cdk-lib.aws_secretsmanager.Secret</code> | *No description.* |
-| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.logRetentionDays">logRetentionDays</a></code> | <code>aws-cdk-lib.aws_logs.RetentionDays</code> | *No description.* |
-| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.secretProps">secretProps</a></code> | <code>aws-cdk-lib.aws_secretsmanager.SecretProps</code> | *No description.* |
+| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.ciphertextBlob">ciphertextBlob</a></code> | <code>string</code> | The base64-encoded KMS ciphertext to decrypt and store in the Secret. |
+| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.keyId">keyId</a></code> | <code>string</code> | The ARN of the KMS key that encrypted the ciphertext. |
+| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.encryptionContext">encryptionContext</a></code> | <code>{[ key: string ]: string}</code> | The encryption context that was used to encrypt the ciphertext. |
+| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.existingSecretObj">existingSecretObj</a></code> | <code>aws-cdk-lib.aws_secretsmanager.Secret</code> | An existing Secret to store the decrypted value in. |
+| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.logRetentionDays">logRetentionDays</a></code> | <code>aws-cdk-lib.aws_logs.RetentionDays</code> | How long to keep the logs of the Lambda function that decrypts the ciphertext. |
+| <code><a href="#cdk-encrypted-secret.EncryptedSecretProps.property.secretProps">secretProps</a></code> | <code>aws-cdk-lib.aws_secretsmanager.SecretProps</code> | Properties of the Secret to create. |
 
 ---
 
@@ -186,6 +193,10 @@ public readonly ciphertextBlob: string;
 
 - *Type:* string
 
+The base64-encoded KMS ciphertext to decrypt and store in the Secret.
+
+The plaintext must be UTF-8 text.
+
 ---
 
 ##### `keyId`<sup>Required</sup> <a name="keyId" id="cdk-encrypted-secret.EncryptedSecretProps.property.keyId"></a>
@@ -196,6 +207,29 @@ public readonly keyId: string;
 
 - *Type:* string
 
+The ARN of the KMS key that encrypted the ciphertext.
+
+Alias ARNs are not supported, because IAM policies
+can't grant access to a key through its alias.
+
+---
+
+##### `encryptionContext`<sup>Optional</sup> <a name="encryptionContext" id="cdk-encrypted-secret.EncryptedSecretProps.property.encryptionContext"></a>
+
+```typescript
+public readonly encryptionContext: {[ key: string ]: string};
+```
+
+- *Type:* {[ key: string ]: string}
+- *Default:* no encryption context
+
+The encryption context that was used to encrypt the ciphertext.
+
+KMS refuses to decrypt unless it matches
+exactly, which stops a ciphertext from being used for a different secret or environment.
+
+The encryption context is not secret. It appears in the CloudFormation template and in CloudTrail.
+
 ---
 
 ##### `existingSecretObj`<sup>Optional</sup> <a name="existingSecretObj" id="cdk-encrypted-secret.EncryptedSecretProps.property.existingSecretObj"></a>
@@ -205,6 +239,9 @@ public readonly existingSecretObj: Secret;
 ```
 
 - *Type:* aws-cdk-lib.aws_secretsmanager.Secret
+- *Default:* a new Secret is created
+
+An existing Secret to store the decrypted value in.
 
 ---
 
@@ -215,6 +252,9 @@ public readonly logRetentionDays: RetentionDays;
 ```
 
 - *Type:* aws-cdk-lib.aws_logs.RetentionDays
+- *Default:* RetentionDays.ONE_WEEK
+
+How long to keep the logs of the Lambda function that decrypts the ciphertext.
 
 ---
 
@@ -225,6 +265,11 @@ public readonly secretProps: SecretProps;
 ```
 
 - *Type:* aws-cdk-lib.aws_secretsmanager.SecretProps
+- *Default:* a Secret with default properties
+
+Properties of the Secret to create.
+
+Ignored when `existingSecretObj` is set.
 
 ---
 

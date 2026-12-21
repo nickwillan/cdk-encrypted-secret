@@ -64,6 +64,8 @@ const project = new awscdk.AwsCdkConstructLibrary({
   releaseToNpm: true,
   npmTrustedPublishing: true,
   npmProvenance: true,
+  // The version of publib, which runs with permission to publish to npm. Bump by hand.
+  jsiiReleaseVersion: '0.3.17',
   // Nothing from node_modules ships in the package, so dependency upgrades alone do not need a release.
   releasableCommits: ReleasableCommits.featuresAndFixes(),
 

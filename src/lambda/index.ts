@@ -1,56 +1,115 @@
-import { DecryptCommand, KMSClient } from '@aws-sdk/client-kms'; // ES Modules import
-import { SecretsManager } from '@aws-sdk/client-secrets-manager';
+import { DecryptCommand, KMSClient } from '@aws-sdk/client-kms';
+import { PutSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 
-interface SecretSetProps {
-  secretArn: string;
-  cipherText: string;
-  keyId: string;
+const ACCESS_DENIED_RETRIES = 6;
+const RESPONSE_RETRIES = 3;
+const RETRY_DELAY_MS = 5_000;
+
+export interface EncryptedSecretEvent {
+  RequestType: 'Create' | 'Update' | 'Delete';
+  ResponseURL: string;
+  StackId: string;
+  RequestId: string;
+  LogicalResourceId: string;
+  PhysicalResourceId?: string;
+  ResourceProperties: {
+    SecretArn: string;
+    KeyId: string;
+    CiphertextBlob: string;
+    EncryptionContext?: Record<string, string>;
+  };
 }
 
-function isNullOrEmpty(value: string | undefined | null): boolean {
-  return value === undefined || value === null || value.trim() === '';
-}
+/**
+ * CloudFormation custom resource handler. It always reports the outcome to CloudFormation, so that a failure
+ * fails the deployment. Never log the event: ResponseURL is a presigned URL.
+ */
+export async function handler(event: EncryptedSecretEvent): Promise<void> {
+  let failure: string | undefined;
 
-class SecretSettingLambda {
-  private secretsClient: SecretsManager;
-  private kmsClient: KMSClient;
-
-  constructor() {
-    this.secretsClient = new SecretsManager({
-      region: process.env.AWS_DEFAULT_REGION,
-    });
-    this.kmsClient = new KMSClient({
-      region: process.env.KMS_KEY_REGION, // The region of the KMS key used to encrypt the secret
-    });
+  // Deleting the resource leaves the value alone: the Secret has its own lifecycle.
+  if (event.RequestType !== 'Delete') {
+    try {
+      await retry(() => decryptAndStore(event.ResourceProperties), ACCESS_DENIED_RETRIES, isAccessDenied);
+      console.log('Secret decrypted and stored');
+    } catch (error) {
+      failure = describe(error);
+      console.error('Failed to decrypt and store the secret:', failure);
+    }
   }
 
-  /// Handler decrypts the secret and sets it in Secrets Manager
-  async handler(props: SecretSetProps): Promise<void> {
-    if (isNullOrEmpty(props.secretArn) || isNullOrEmpty(props.cipherText) || isNullOrEmpty(props.keyId)) {
-      throw new Error('Missing required properties: secretArn, cipherText, and keyId are required.');
-    }
+  await respond(event, failure);
+}
 
-    try {
-      console.log('Decrypting ciphertextBlob');
-      // Decrypt Secret
-      const response = await this.kmsClient.send(
-        new DecryptCommand({
-          CiphertextBlob: Buffer.from(props.cipherText, 'base64'),
-          KeyId: props.keyId,
-        }),
-      );
+async function decryptAndStore(props: EncryptedSecretEvent['ResourceProperties']): Promise<void> {
+  const kms = new KMSClient({ region: props.KeyId.split(':')[3] });
+  const { Plaintext } = await kms.send(
+    new DecryptCommand({
+      CiphertextBlob: Buffer.from(props.CiphertextBlob, 'base64'),
+      KeyId: props.KeyId,
+      EncryptionContext: props.EncryptionContext,
+    }),
+  );
 
-      console.log('Setting secret in Secrets Manager');
-      // Set Secret in Secrets Manager
-      await this.secretsClient.putSecretValue({
-        SecretId: props.secretArn,
-        SecretString: new TextDecoder().decode(response.Plaintext),
-      });
-    } catch (error) {
-      console.error('Error decrypting and setting secret:', error);
+  await new SecretsManagerClient({}).send(
+    new PutSecretValueCommand({ SecretId: props.SecretArn, SecretString: decodeText(Plaintext) }),
+  );
+}
+
+function decodeText(plaintext: Uint8Array | undefined): string {
+  if (!plaintext?.length) {
+    throw new Error('The decrypted value is empty.');
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(plaintext);
+  } catch {
+    throw new Error('The decrypted value is not UTF-8 text. Base64-encode binary values before encrypting them.');
+  }
+}
+
+async function retry(
+  operation: () => Promise<void>,
+  retries: number,
+  isRetryable: (error: unknown) => boolean,
+): Promise<void> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (retries === 0 || !isRetryable(error)) {
       throw error;
     }
-    console.log('Secret decrypted and set successfully');
   }
+  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+  return retry(operation, retries - 1, isRetryable);
 }
-export const handler = (event: SecretSetProps) => new SecretSettingLambda().handler(event);
+
+/** A new role's permissions can take several seconds to take effect, so a denied request may succeed shortly after. */
+function isAccessDenied(error: unknown): boolean {
+  return (error as Error).name === 'AccessDeniedException';
+}
+
+async function respond(event: EncryptedSecretEvent, failure: string | undefined): Promise<void> {
+  const body = JSON.stringify({
+    Status: failure ? 'FAILED' : 'SUCCESS',
+    Reason: failure,
+    PhysicalResourceId: event.PhysicalResourceId ?? event.RequestId,
+    StackId: event.StackId,
+    RequestId: event.RequestId,
+    LogicalResourceId: event.LogicalResourceId,
+  });
+
+  const upload = async () => {
+    // The presigned URL is signed for an empty content type.
+    const response = await fetch(event.ResponseURL, { method: 'PUT', headers: { 'content-type': '' }, body });
+    if (!response.ok) {
+      throw new Error(`CloudFormation response upload failed with HTTP ${response.status}`);
+    }
+  };
+  await retry(upload, RESPONSE_RETRIES, () => true);
+}
+
+function describe(error: unknown): string {
+  const { name, message } = error as Error;
+  // CloudFormation limits the whole response to 4 KB.
+  return `${name}: ${message}`.slice(0, 1000);
+}
