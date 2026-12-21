@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are released for the latest `1.x` version on npm.
+Security fixes are released for the latest `2.x` version on npm.
 
 ## Report a vulnerability
 
