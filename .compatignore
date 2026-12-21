@@ -1,4 +1,0 @@
-# Construct.with() is inherited from the constructs library, not declared by this package. jsii-diff resolves
-# the published package against the newest constructs release and this build against the pinned minimum, so it
-# reports the inherited method as removed. Consumers get the method from their own constructs version.
-removed:cdk-encrypted-secret.EncryptedSecret.with

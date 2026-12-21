@@ -36,7 +36,7 @@ Managing Secrets in AWS can be a complex task. By securely storing secrets in yo
 npm install cdk-encrypted-secret
 ```
 
-The package requires `aws-cdk-lib` 2.219.0 or later and `constructs` 10.4.2 or later, which your CDK app already provides.
+The package requires `aws-cdk-lib` 2.279.0 or later and `constructs` 10.5.0 or later, which your CDK app already provides.
 
 ## Usage
 

@@ -9,12 +9,12 @@ const project = new awscdk.AwsCdkConstructLibrary({
   repositoryUrl: 'https://github.com/nickwillan/cdk-encrypted-secret.git',
   keywords: ['aws', 'cdk', 'awscdk', 'aws-cdk', 'secrets', 'secretsmanager', 'kms'],
   defaultReleaseBranch: 'main',
-  majorVersion: 1,
+  majorVersion: 2,
   projenrcTs: true,
 
   // The minimum versions consumers must have. Keep these low: raising them forces every consumer to upgrade.
-  cdkVersion: '2.219.0',
-  constructsVersion: '10.4.2',
+  cdkVersion: '2.279.0',
+  constructsVersion: '10.5.0',
   jsiiVersion: '~6.0.0',
 
   packageManager: javascript.NodePackageManager.NPM,
