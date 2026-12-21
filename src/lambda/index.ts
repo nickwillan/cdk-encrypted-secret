@@ -61,7 +61,7 @@ function decodeText(plaintext: Uint8Array | undefined): string {
     throw new Error('The decrypted value is empty.');
   }
   try {
-    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(plaintext);
+    return new TextDecoder('utf-8', { fatal: true }).decode(plaintext);
   } catch {
     throw new Error('The decrypted value is not UTF-8 text. Base64-encode binary values before encrypting them.');
   }
