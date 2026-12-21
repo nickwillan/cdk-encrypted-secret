@@ -98,6 +98,10 @@ it('create a EncryptedSecret with minimal required properties', () => {
   Template.fromStack(stack).hasResourceProperties('AWS::Logs::LogGroup', {
     RetentionInDays: 7,
   });
+  Template.fromStack(stack).hasResourceProperties('AWS::Lambda::Function', {
+    Handler: 'index.handler',
+    Runtime: 'nodejs26.x',
+  });
 });
 
 it('create a EncryptedSecret with all optional properties', () => {

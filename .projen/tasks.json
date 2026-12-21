@@ -356,7 +356,7 @@
             "--peer",
             "--no-deprecated",
             "--dep=dev,prod,peer,optional",
-            "--filter=@aws-sdk/client-kms,@aws-sdk/client-secrets-manager,@types/jest,@types/node,aws-sdk-client-mock,jest,jsii-diff,jsii-pacmak,projen,ts-jest,ts-node,typescript"
+            "--filter=@aws-sdk/client-kms,@aws-sdk/client-secrets-manager,@types/jest,aws-sdk-client-mock,jest,jsii-diff,jsii-pacmak,projen,ts-jest,ts-node,typescript"
           ]
         },
         {

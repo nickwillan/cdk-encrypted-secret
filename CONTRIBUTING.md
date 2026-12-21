@@ -6,7 +6,7 @@ To report a security problem, follow the [security policy](SECURITY.md) instead 
 
 ## Set up
 
-You need Node.js 22 or later and npm.
+You need Node.js 26 and npm.
 
 ```bash
 git clone https://github.com/nickwillan/cdk-encrypted-secret.git

@@ -23,7 +23,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: lts/*
+          node-version: "26"
           package-manager-cache: false
       - name: Install dependencies
         run: npm install
@@ -68,7 +68,7 @@ jobs:
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: lts/*
+          node-version: "26"
           package-manager-cache: false
       - name: Download build artifacts
         id: download_build_artifacts

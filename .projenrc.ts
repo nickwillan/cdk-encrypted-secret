@@ -19,9 +19,12 @@ const project = new awscdk.AwsCdkConstructLibrary({
 
   packageManager: javascript.NodePackageManager.NPM,
 
+  // Build, test, and release on Node.js 26. This does not restrict the Node.js version of consumers.
+  workflowNodeVersion: '26',
+
   // The Lambda handler imports these, and the Lambda Node.js runtime provides them.
   // They are needed to compile and test only, so they must not be runtime or bundled dependencies.
-  devDeps: ['@aws-sdk/client-kms', '@aws-sdk/client-secrets-manager', 'aws-sdk-client-mock'],
+  devDeps: ['@aws-sdk/client-kms', '@aws-sdk/client-secrets-manager', '@types/node@^26', 'aws-sdk-client-mock'],
 
   // Lint and format with Biome.
   eslint: false,
@@ -95,6 +98,7 @@ for (const [action, sha] of Object.entries(pinnedActions)) {
 // Keep repository-only files out of the published package.
 project.npmignore?.exclude(
   '/.compatignore',
+  '/.nvmrc',
   '/.vscode/',
   '/*.code-workspace',
   '/CONTRIBUTING.md',
